@@ -178,8 +178,8 @@ async function launch(rawUrl) {
 		);
 
 		currentFrame = frame;
-		frame.go(targetUrl);
 		document.body.appendChild(frame.frame);
+		frame.go(targetUrl);
 	} catch (launchError) {
 		if (currentFrame?.frame) {
 			currentFrame.frame.remove();
