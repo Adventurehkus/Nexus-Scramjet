@@ -1,5 +1,5 @@
 <!doctype html>
-<html>
+<html lang="en">
 	<head>
 		<meta charset="utf-8" />
 		<meta
@@ -9,9 +9,27 @@
 		<title>Nexus Scramjet</title>
 		<link rel="icon" href="/favicon-default-20261009.ico" />
 
+		<!-- Apply the shell theme before styles render to avoid a light/dark flash. -->
+		<script>
+			(() => {
+				const params = new URLSearchParams(window.location.search);
+				const requestedTheme = params.get("theme");
+				const allowedThemes = ["nexus", "midnight", "light"];
+				document.documentElement.dataset.theme = allowedThemes.includes(requestedTheme)
+					? requestedTheme
+					: "nexus";
+
+				// Direct web-app launches should show the loading overlay immediately,
+				// before Scramjet and its transport have initialized.
+				if (params.has("url")) {
+					document.documentElement.dataset.launchState = "loading";
+				}
+			})();
+		</script>
+
 		<script src="/scram/scramjet.all.js"></script>
 		<script src="/baremux/index.js"></script>
-		
+
 		<link rel="stylesheet" href="index.css" />
 		<script src="register-sw.js" defer></script>
 		<script src="search.js" defer></script>
@@ -20,6 +38,29 @@
 	</head>
 
 	<body>
+		<div
+			id="launch-overlay"
+			class="launch-overlay"
+			aria-live="polite"
+			aria-atomic="true"
+		>
+			<div class="launch-overlay__panel">
+				<span id="launch-spinner" class="launch-spinner" aria-hidden="true"></span>
+				<p id="launch-status" class="launch-status">Preparing your website...</p>
+
+				<div id="launch-error-panel" class="launch-error-panel" hidden>
+					<p id="launch-error-message" class="launch-error-message" role="alert"></p>
+					<details id="launch-error-details" class="launch-error-details" hidden>
+						<summary>Technical details</summary>
+						<pre id="launch-error-code"></pre>
+					</details>
+					<button id="launch-retry" class="launch-retry" type="button">
+						Try again
+					</button>
+				</div>
+			</div>
+		</div>
+
 		<div title="Scramjet Logo" class="flex-center logo-wrapper header-center">
 			<img class="logo" src="sj.png" alt="Scramjet" />
 			<h1>Scramjet | MW</h1>
@@ -28,7 +69,7 @@
 			<p>
 				Scramjet is an experimental interception based web proxy designed to
 				evade internet censorship, bypass arbitrary web browser restrictions and
-				innovate web proxy technologies.
+				innovate proxy technologies.
 			</p>
 		</div>
 
