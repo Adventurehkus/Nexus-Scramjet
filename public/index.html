@@ -6,21 +6,29 @@
 			name="viewport"
 			content="width=device-width, initial-scale=1.0, shrink-to-fit=no"
 		/>
+		<meta name="theme-color" content="#1e1e2e" />
 		<title>Nexus Scramjet</title>
 		<link rel="icon" href="/favicon-default-20261009.ico" />
 
-		<!-- Apply the shell theme before styles render to avoid a light/dark flash. -->
+		<!-- Apply a saved/requested theme before CSS paints, including browser chrome. -->
 		<script>
 			(() => {
 				const params = new URLSearchParams(window.location.search);
-				const requestedTheme = params.get("theme");
 				const allowedThemes = ["nexus", "midnight", "light"];
-				document.documentElement.dataset.theme = allowedThemes.includes(requestedTheme)
-					? requestedTheme
-					: "nexus";
+				let savedTheme = "nexus";
 
-				// Direct web-app launches should show the loading overlay immediately,
-				// before Scramjet and its transport have initialized.
+				try {
+					const storedTheme = localStorage.getItem("nexus-scramjet-theme");
+					if (allowedThemes.includes(storedTheme)) savedTheme = storedTheme;
+				} catch {
+					// Storage can be unavailable in hardened/private browser contexts.
+				}
+
+				const requestedTheme = params.get("theme");
+				const theme = allowedThemes.includes(requestedTheme) ? requestedTheme : savedTheme;
+				document.documentElement.dataset.theme = theme;
+
+				// Direct launches show the loader before any external scripts initialize.
 				if (params.has("url")) {
 					document.documentElement.dataset.launchState = "loading";
 				}
@@ -38,6 +46,28 @@
 	</head>
 
 	<body>
+		<header id="browser-toolbar" class="browser-toolbar" aria-label="Scramjet browser controls" hidden>
+			<div class="browser-toolbar__inner">
+				<div class="browser-toolbar__navigation" role="group" aria-label="Page navigation">
+					<button id="browser-back" class="browser-toolbar__button" type="button" aria-label="Go back" title="Go back">←</button>
+					<button id="browser-forward" class="browser-toolbar__button" type="button" aria-label="Go forward" title="Go forward">→</button>
+					<button id="browser-reload" class="browser-toolbar__button" type="button" aria-label="Reload page" title="Reload page">↻</button>
+				</div>
+				<form id="browser-address-form" class="browser-address-form">
+					<label class="visually-hidden" for="browser-address">Website address</label>
+					<input id="browser-address" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search or enter a website address" />
+					<button class="browser-address-form__go" type="submit">Go</button>
+				</form>
+				<label class="browser-theme-control">
+					<span>Theme</span>
+					<select id="theme-select" aria-label="Scramjet browser theme">
+						<option value="nexus">Nexus</option>
+						<option value="midnight">Midnight</option>
+						<option value="light">Light</option>
+					</select>
+				</label>
+			</div>
+		</header>
 		<div
 			id="launch-overlay"
 			class="launch-overlay"
