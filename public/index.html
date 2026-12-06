@@ -1,43 +1,17 @@
 <!doctype html>
-<html lang="en">
+<html>
 	<head>
 		<meta charset="utf-8" />
 		<meta
 			name="viewport"
 			content="width=device-width, initial-scale=1.0, shrink-to-fit=no"
 		/>
-		<meta name="theme-color" content="#1e1e2e" />
 		<title>Nexus Scramjet</title>
 		<link rel="icon" href="/favicon-default-20261009.ico" />
 
-		<!-- Apply a saved/requested theme before CSS paints, including browser chrome. -->
-		<script>
-			(() => {
-				const params = new URLSearchParams(window.location.search);
-				const allowedThemes = ["nexus", "midnight", "light"];
-				let savedTheme = "nexus";
-
-				try {
-					const storedTheme = localStorage.getItem("nexus-scramjet-theme");
-					if (allowedThemes.includes(storedTheme)) savedTheme = storedTheme;
-				} catch {
-					// Storage can be unavailable in hardened/private browser contexts.
-				}
-
-				const requestedTheme = params.get("theme");
-				const theme = allowedThemes.includes(requestedTheme) ? requestedTheme : savedTheme;
-				document.documentElement.dataset.theme = theme;
-
-				// Direct launches show the loader before any external scripts initialize.
-				if (params.has("url")) {
-					document.documentElement.dataset.launchState = "loading";
-				}
-			})();
-		</script>
-
 		<script src="/scram/scramjet.all.js"></script>
 		<script src="/baremux/index.js"></script>
-
+		
 		<link rel="stylesheet" href="index.css" />
 		<script src="register-sw.js" defer></script>
 		<script src="search.js" defer></script>
@@ -46,51 +20,6 @@
 	</head>
 
 	<body>
-		<header id="browser-toolbar" class="browser-toolbar" aria-label="Scramjet browser controls" hidden>
-			<div class="browser-toolbar__inner">
-				<div class="browser-toolbar__navigation" role="group" aria-label="Page navigation">
-					<button id="browser-back" class="browser-toolbar__button" type="button" aria-label="Go back" title="Go back">←</button>
-					<button id="browser-forward" class="browser-toolbar__button" type="button" aria-label="Go forward" title="Go forward">→</button>
-					<button id="browser-reload" class="browser-toolbar__button" type="button" aria-label="Reload page" title="Reload page">↻</button>
-				</div>
-				<form id="browser-address-form" class="browser-address-form">
-					<label class="visually-hidden" for="browser-address">Website address</label>
-					<input id="browser-address" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search or enter a website address" />
-					<button class="browser-address-form__go" type="submit">Go</button>
-				</form>
-				<label class="browser-theme-control">
-					<span>Theme</span>
-					<select id="theme-select" aria-label="Scramjet browser theme">
-						<option value="nexus">Nexus</option>
-						<option value="midnight">Midnight</option>
-						<option value="light">Light</option>
-					</select>
-				</label>
-			</div>
-		</header>
-		<div
-			id="launch-overlay"
-			class="launch-overlay"
-			aria-live="polite"
-			aria-atomic="true"
-		>
-			<div class="launch-overlay__panel">
-				<span id="launch-spinner" class="launch-spinner" aria-hidden="true"></span>
-				<p id="launch-status" class="launch-status">Preparing your website...</p>
-
-				<div id="launch-error-panel" class="launch-error-panel" hidden>
-					<p id="launch-error-message" class="launch-error-message" role="alert"></p>
-					<details id="launch-error-details" class="launch-error-details" hidden>
-						<summary>Technical details</summary>
-						<pre id="launch-error-code"></pre>
-					</details>
-					<button id="launch-retry" class="launch-retry" type="button">
-						Try again
-					</button>
-				</div>
-			</div>
-		</div>
-
 		<div title="Scramjet Logo" class="flex-center logo-wrapper header-center">
 			<img class="logo" src="sj.png" alt="Scramjet" />
 			<h1>Scramjet | MW</h1>
