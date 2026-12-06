@@ -49,6 +49,20 @@ const launchErrorCode = document.getElementById("launch-error-code");
  * @type {HTMLButtonElement}
  */
 const launchRetry = document.getElementById("launch-retry");
+/** @type {HTMLElement} */
+const browserToolbar = document.getElementById("browser-toolbar");
+/** @type {HTMLFormElement} */
+const browserAddressForm = document.getElementById("browser-address-form");
+/** @type {HTMLInputElement} */
+const browserAddress = document.getElementById("browser-address");
+/** @type {HTMLSelectElement} */
+const themeSelect = document.getElementById("theme-select");
+/** @type {HTMLButtonElement} */
+const browserBack = document.getElementById("browser-back");
+/** @type {HTMLButtonElement} */
+const browserForward = document.getElementById("browser-forward");
+/** @type {HTMLButtonElement} */
+const browserReload = document.getElementById("browser-reload");
 
 const { ScramjetController } = $scramjetLoadController();
 
@@ -63,6 +77,43 @@ const scramjet = new ScramjetController({
 let scramjetInitialization = null;
 let currentFrame = null;
 let lastRequestedUrl = null;
+let launchTimeoutId = null;
+
+const themeColors = {
+	nexus: "#1e1e2e",
+	midnight: "#0b1020",
+	light: "#f5f6fa",
+};
+
+function applyTheme(theme) {
+	if (!Object.prototype.hasOwnProperty.call(themeColors, theme)) return;
+
+	document.documentElement.dataset.theme = theme;
+	themeSelect.value = theme;
+
+	try {
+		localStorage.setItem("nexus-scramjet-theme", theme);
+	} catch {
+		// Keep the in-memory theme working when browser storage is unavailable.
+	}
+
+	document
+		.querySelector('meta[name="theme-color"]')
+		?.setAttribute("content", themeColors[theme]);
+}
+
+function clearLaunchTimeout() {
+	if (launchTimeoutId !== null) {
+		window.clearTimeout(launchTimeoutId);
+		launchTimeoutId = null;
+	}
+}
+
+applyTheme(document.documentElement.dataset.theme || "nexus");
+
+themeSelect.addEventListener("change", () => {
+	applyTheme(themeSelect.value);
+});
 
 function initializeScramjet() {
 	if (!scramjetInitialization) {
@@ -88,16 +139,21 @@ function setLoading(message) {
 }
 
 function setLaunchReady() {
+	clearLaunchTimeout();
 	document.documentElement.dataset.launchState = "ready";
 	launchSpinner.hidden = true;
 	launchErrorPanel.hidden = true;
+	browserToolbar.hidden = false;
+	if (lastRequestedUrl) browserAddress.value = lastRequestedUrl;
 }
 
 function showLaunchError(message, cause) {
+	clearLaunchTimeout();
 	document.documentElement.dataset.launchState = "error";
 	launchStatus.textContent = "Unable to open this website";
 	launchSpinner.hidden = true;
 	launchErrorPanel.hidden = false;
+	browserToolbar.hidden = !currentFrame;
 	launchErrorMessage.textContent = message;
 
 	const details = cause
@@ -131,6 +187,9 @@ async function launch(rawUrl) {
 	}
 
 	lastRequestedUrl = targetUrl;
+	clearLaunchTimeout();
+	browserToolbar.hidden = false;
+	browserAddress.value = targetUrl;
 	setLoading("Preparing your website...");
 
 	if (currentFrame?.frame) {
@@ -165,21 +224,48 @@ async function launch(rawUrl) {
 		frame.frame.id = "sj-frame";
 		frame.frame.title = "Proxied website";
 
-		// Listen before navigating so the first completed destination document
-		// removes the overlay. The initial shell/transport setup stays covered.
-		frame.frame.addEventListener(
-			"load",
-			() => {
-				if (currentFrame === frame) {
-					setLaunchReady();
-				}
-			},
-			{ once: true }
-		);
+		// Ignore the iframe's initial about:blank document. Scramjet's rewritten
+		// destination is assigned before insertion so the first real load is the
+		// one that can dismiss the overlay.
+		frame.frame.addEventListener("load", () => {
+			if (currentFrame !== frame) return;
+
+			let loadedHref = "";
+			try {
+				loadedHref = frame.frame.contentWindow?.location.href || "";
+			} catch {
+				// A non-readable document is not evidence that the proxy page is ready.
+				return;
+			}
+
+			if (!loadedHref || loadedHref === "about:blank") return;
+
+			try {
+				if (new URL(loadedHref).origin !== location.origin) return;
+			} catch {
+				return;
+			}
+
+			setLaunchReady();
+		});
 
 		currentFrame = frame;
-		document.body.appendChild(frame.frame);
 		frame.go(targetUrl);
+		document.body.appendChild(frame.frame);
+
+		// A failed proxy route must not leave the spinner running forever.
+		launchTimeoutId = window.setTimeout(() => {
+			if (currentFrame !== frame || document.documentElement.dataset.launchState !== "loading") {
+				return;
+			}
+
+			frame.frame.remove();
+			currentFrame = null;
+			showLaunchError(
+				"This website is taking too long to load. Check your connection and try again.",
+				new Error("The proxied page did not finish loading within 45 seconds.")
+			);
+		}, 45000);
 	} catch (launchError) {
 		if (currentFrame?.frame) {
 			currentFrame.frame.remove();
@@ -201,12 +287,29 @@ form.addEventListener("submit", (event) => {
 
 	try {
 		const url = search(address.value, searchEngine.value);
+		browserAddress.value = url;
 		void launch(url);
 	} catch (searchError) {
 		lastRequestedUrl = null;
 		showLaunchError("The search or website address could not be processed.", searchError);
 	}
 });
+
+browserAddressForm.addEventListener("submit", (event) => {
+	event.preventDefault();
+
+	try {
+		const url = search(browserAddress.value, searchEngine.value);
+		void launch(url);
+	} catch (searchError) {
+		lastRequestedUrl = null;
+		showLaunchError("The search or website address could not be processed.", searchError);
+	}
+});
+
+browserBack.addEventListener("click", () => currentFrame?.back());
+browserForward.addEventListener("click", () => currentFrame?.forward());
+browserReload.addEventListener("click", () => currentFrame?.reload());
 
 launchRetry.addEventListener("click", () => {
 	if (lastRequestedUrl) {
@@ -227,5 +330,6 @@ window.addEventListener("offline", () => {
 // https://scholarpath.enzonic.dev/?url=https%3A%2F%2Fopen.spotify.com%2F
 const directUrl = params.get("url");
 if (params.has("url")) {
+	browserAddress.value = directUrl || "";
 	void launch(directUrl || "");
 }
