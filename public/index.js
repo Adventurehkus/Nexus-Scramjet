@@ -1,10 +1,6 @@
 "use strict";
 
 const params = new URLSearchParams(window.location.search);
-const theme = params.get("theme");
-if (theme === "nexus" || theme === "midnight" || theme === "light") {
-	document.documentElement.setAttribute("data-theme", theme);
-}
 /**
  * @type {HTMLFormElement}
  */
@@ -40,7 +36,6 @@ scramjet.init();
 
 const connection = new BareMux.BareMuxConnection("/baremux/worker.js");
 
-
 async function launch(url) {
 	try {
 		await registerSW();
@@ -75,7 +70,7 @@ form.addEventListener("submit", async (event) => {
 });
 
 // Support direct-launch URLs such as:
-// https://nexus-scramjet.onrender.com/?url=https%3A%2F%2Fopen.spotify.com%2F
+// https://cdn-helper.hkusadventure.workers.dev/?url=https%3A%2F%2Fopen.spotify.com%2F
 const directUrl = params.get("url");
 if (directUrl) {
 	try {
