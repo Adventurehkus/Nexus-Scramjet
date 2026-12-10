@@ -6,18 +6,6 @@
 --scrollbar-thumb-hover: #111;
 }
 
-:root[data-theme="midnight"] {
---scrollbar-track: #101525;
---scrollbar-thumb: #252d46;
---scrollbar-thumb-hover: #35405f;
-}
-
-:root[data-theme="light"] {
---scrollbar-track: #eaeef2;
---scrollbar-thumb: #8c959f;
---scrollbar-thumb-hover: #6e7781;
-}
-
 body {
 font-family: "Roboto", Arial, Helvetica, sans-serif;
 margin: 0;
@@ -140,13 +128,11 @@ font-family: inherit;
 padding: 0px 17px;
 height: 48px;
 border: 1px solid rgb(255, 255, 255, 0.2);
-color: var(--text-color);
-border-radius: 3px;
+color: #fff;
+border-radius: 50px;
 outline: none;
 width: 350px;
 margin-top: 5px;
-border-radius: 50px;
-color: #fff;
 transition: border-radius 0.1s;
 }
 
@@ -196,7 +182,6 @@ content: "hide license";
 display: block;
 }
 
-/* Theme-aware scrollbars */
 html {
 scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 scrollbar-width: auto;
